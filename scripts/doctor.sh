@@ -23,7 +23,7 @@ else
 fi
 if xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; then pass "Xcode first-launch / license ok"
 else fail "Xcode first-launch not complete (run: sudo xcodebuild -runFirstLaunch; sudo xcodebuild -license accept)"; fi
-if xcrun simctl list devices available 2>/dev/null | grep -qE '^[[:space:]]+iPhone '; then pass "iPhone simulator available"
+if sims="$(xcrun simctl list devices available 2>/dev/null)" && grep -qE '^[[:space:]]+iPhone ' <<<"$sims"; then pass "iPhone simulator available"
 else fail "no iPhone simulator (xcodebuild -downloadPlatform iOS)"; fi
 command -v xcodegen >/dev/null 2>&1 && pass "xcodegen $(xcodegen --version | sed 's/Version: //')" || fail "xcodegen missing (brew install xcodegen)"
 command -v swiftlint >/dev/null 2>&1 && pass "swiftlint $(swiftlint --version)" || warn "swiftlint missing (brew install swiftlint); make check needs it"
@@ -42,24 +42,24 @@ done
 echo "== Project identity (Config/Base.xcconfig) =="
 if is_placeholder "$APP_NAME"; then fail "APP_NAME unset/placeholder"; else pass "APP_NAME=$APP_NAME"; fi
 if is_placeholder "$BUNDLE_ID"; then signing "PRODUCT_BUNDLE_IDENTIFIER is unset or still com.example.* ($BUNDLE_ID)"; else pass "bundle id $BUNDLE_ID"; fi
-if printf '%s' "$TEAM_ID" | grep -qE '^[A-Z0-9]{10}$'; then pass "DEVELOPMENT_TEAM=$TEAM_ID"
+if grep -qE '^[A-Z0-9]{10}$' <<<"$TEAM_ID"; then pass "DEVELOPMENT_TEAM=$TEAM_ID"
 else signing "DEVELOPMENT_TEAM is not a 10-character team id (Apple Developer > Membership > Team ID)"; fi
 build="$(cfg CURRENT_PROJECT_VERSION)"
-printf '%s' "$build" | grep -qE '^[0-9]+$' && pass "build number $build, version $(cfg MARKETING_VERSION) (from git tags)" || fail "CURRENT_PROJECT_VERSION must be an integer, got '$build'"
+grep -qE '^[0-9]+$' <<<"$build" && pass "build number $build, version $(cfg MARKETING_VERSION) (from git tags)" || fail "CURRENT_PROJECT_VERSION must be an integer, got '$build'"
 
 echo "== Signing prerequisites (hand-made by the account holder; see docs/signing.md) =="
 ids="$(security find-identity -v -p codesigning 2>/dev/null || true)"
-if printf '%s' "$ids" | grep -q "Apple Distribution"; then pass "Apple Distribution certificate in Keychain"
+if grep -q "Apple Distribution" <<<"$ids"; then pass "Apple Distribution certificate in Keychain"
 else warn "no Apple Distribution certificate in Keychain (fine if the API key has App Manager role: Xcode can use cloud signing)"; fi
-if printf '%s' "$ids" | grep -qE "Apple Development|iPhone Developer"; then pass "Apple Development certificate in Keychain"
+if grep -qE "Apple Development|iPhone Developer" <<<"$ids"; then pass "Apple Development certificate in Keychain"
 else warn "no Apple Development certificate in Keychain (needed only for running on a real device)"; fi
 missing=""; for v in ASC_KEY_PATH ASC_KEY_ID ASC_ISSUER_ID; do [ -n "${!v:-}" ] || missing="$missing $v"; done
 if [ -n "$missing" ]; then
   signing "App Store Connect API key env vars not set:$missing"
 else
   pass "ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_PATH are set"
-  printf '%s' "$ASC_KEY_ID" | grep -qE '^[A-Z0-9]{10}$' && pass "ASC_KEY_ID shape ok" || fail "ASC_KEY_ID should be 10 characters [A-Z0-9]"
-  printf '%s' "$ASC_ISSUER_ID" | grep -qiE '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' && pass "ASC_ISSUER_ID shape ok" || fail "ASC_ISSUER_ID should be a UUID"
+  grep -qE '^[A-Z0-9]{10}$' <<<"$ASC_KEY_ID" && pass "ASC_KEY_ID shape ok" || fail "ASC_KEY_ID should be 10 characters [A-Z0-9]"
+  grep -qiE '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' <<<"$ASC_ISSUER_ID" && pass "ASC_ISSUER_ID shape ok" || fail "ASC_ISSUER_ID should be a UUID"
   if [ -f "$ASC_KEY_PATH" ]; then
     pass "ASC_KEY_PATH file exists"
     key_abs="$(cd "$(dirname "$ASC_KEY_PATH")" && pwd -P)/$(basename "$ASC_KEY_PATH")"

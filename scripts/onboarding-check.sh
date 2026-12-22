@@ -72,7 +72,7 @@ rehearse() {
         --prefix "$tmp/prefix" --home "$tmp/home/cfg" --no-setup --no-bonjour >"$tmp/install.log" 2>&1; then
         REHEARSAL_NOTE="install.sh failed: $(tail -2 "$tmp/install.log" | tr '\n' ' ')"
     else
-        if curl -fsS --max-time 5 "http://127.0.0.1:$port/status" 2>/dev/null | grep -q '"ok" *: *true'; then REHEARSAL_UP=1; fi
+        if out="$(curl -fsS --max-time 5 "http://127.0.0.1:$port/status" 2>/dev/null)" && grep -q '"ok" *: *true' <<<"$out"; then REHEARSAL_UP=1; fi
         out="$(HOME="$tmp/home" GREENFIELD_INSERTER_HOME="$tmp/home/cfg" "$tmp/prefix/greenfield-inserter" ready --port "$port" --label "$label" \
             --install-to "$tmp/prefix/greenfield-inserter" 2>&1)"
         REHEARSAL_NOTE="ready said: $out"
