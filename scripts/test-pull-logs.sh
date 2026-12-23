@@ -94,6 +94,9 @@ PY
 daemon_case() { # daemon_case STATUS BODYFILE -> sets $port, $requests
   [ -z "$server_pid" ] || { kill "$server_pid" 2>/dev/null; server_pid=""; }
   requests="$work/requests.txt"; : >"$requests"
+  # Emptied here, not by the redirect below: that one runs in the background and can come after the wait loop has already
+  # read the previous case's port.
+  : >"$work/port.txt"
   python3 "$work/stub.py" "$1" "$2" "$requests" >"$work/port.txt" &
   server_pid=$!
   for _ in $(seq 1 50); do [ -s "$work/port.txt" ] && break; sleep 0.1; done
