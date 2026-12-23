@@ -36,6 +36,7 @@ Non-speech sounds (tongue clicks, pops, kitty-cmere) start and end dictation thr
 3. `make generate` builds the `.xcodeproj` from `project.yml` (never commit it).
 4. `make test` runs the unit tests on a simulator. No Apple account needed.
 5. `make check` is the full gate: shell, lint, secrets and their tests, version tests, stub receiver tests, unit tests, the Mac daemon, the Windows daemon (needs Go: `brew install go`).
+6. `make check-ci` is what CI runs: every part of `make check` except the ones that need ParrotKit, the sound detector or the sound model beside the repo (the unit, UI, kit version and Mac daemon tests).
 
 
 To run on a device, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and set `DEVELOPMENT_TEAM`. The speech model (about 0.5 GB) downloads on the first launch and is never in git. Credentials: `docs/signing.md`. Versioning: `docs/versioning.md`.

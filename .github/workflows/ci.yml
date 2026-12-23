@@ -1,4 +1,5 @@
-# Shape only until a remote exists. `make check` is the real gate and is what pre-push runs.
+# CI runs `make check-ci`: every part of `make check` that needs no private sibling checkout or personal sound model.
+# `make check` stays the full gate and is what pre-push runs.
 name: CI
 on:
   pull_request:
@@ -13,5 +14,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # version.sh needs tags and full history
+      - uses: actions/setup-go@v7  # the Windows daemon; the runner image only caches Go
+        with:
+          go-version: stable
+          cache: false  # no go.sum: the daemon has no dependencies
       - run: brew install xcodegen swiftlint shellcheck
-      - run: make check
+      - run: make check-ci

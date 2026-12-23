@@ -2,7 +2,7 @@ SHELL := /bin/bash
 BASE ?=
 SCRIPT_FILES := $(wildcard scripts/*.sh) $(wildcard mac/scripts/*.sh) mac/install.sh $(wildcard tools/*/*.sh) $(wildcard pwa/test/*.sh) $(wildcard .githooks/*)
 
-.PHONY: help windows pwa-serve test-pwa test-pwa-smoke logs test-ui test-kit-version test-pull-logs hooks check-commits test-commit-tooling test-mac check-parity release-check doctor generate build device-compile test archive archive-unsigned version release test-version check lint shell secrets secrets-test hooks stub-receiver stub-receiver-test spike-build spike-audio core clean
+.PHONY: help windows pwa-serve test-pwa test-pwa-smoke logs test-ui test-kit-version test-pull-logs hooks check-commits test-commit-tooling test-mac check-parity release-check doctor generate build device-compile test archive archive-unsigned version release test-version check check-ci lint shell secrets secrets-test hooks stub-receiver stub-receiver-test spike-build spike-audio core clean
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/'
 
@@ -33,7 +33,11 @@ archive: ## signed release archive (needs Apple signing; see docs/signing.md)
 archive-unsigned: ## unsigned archive: proves it compiles, cannot be uploaded
 	SIGNING=none scripts/archive.sh
 
-check: shell lint secrets secrets-test test-version test-kit-version stub-receiver-test test test-ui test-mac windows test-pwa test-pull-logs check-commits test-commit-tooling $(if $(SIBLING),check-parity) ## the single green gate (phone, Mac, commit messages); must pass at every commit
+CHECK_PARTS := shell lint secrets secrets-test test-version test-kit-version stub-receiver-test test test-ui test-mac windows test-pwa test-pull-logs check-commits test-commit-tooling
+# The parts that need ParrotKit, the sound detector or the sound model beside the repo; CI has none of them.
+NEEDS_SIBLINGS := test-kit-version test test-ui test-mac
+check: $(CHECK_PARTS) $(if $(SIBLING),check-parity) ## the single green gate (phone, Mac, commit messages); must pass at every commit
+check-ci: $(filter-out $(NEEDS_SIBLINGS),$(CHECK_PARTS)) ## what CI runs: every part of make check except the ones that need the sibling checkouts
 shell: ## syntax + shellcheck
 	@for f in $(SCRIPT_FILES); do bash -n "$$f" || exit 1; done
 	shellcheck -x $(SCRIPT_FILES)
