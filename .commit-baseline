@@ -1,1 +1,3 @@
-d170881caaa7f7568a9abe626cf00f58ccb1899b
+# History up to and including this commit predates the commit convention and is exempt (docs/commits.md).
+# It is "docs: README gate list matches make check"; its sha changes if history is rewritten or copied into another repo.
+45fa951cc2d9c92eb43c812d6e1b3573432ae4fd
