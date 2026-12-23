@@ -79,7 +79,7 @@ check "lists its targets" bash -c "LOGS_CONF='$conf' '$PULL' --list | grep -qx p
 
 # --- the daemon: asks GET /logs with the limits, fails closed on every refusal ------------------------------------------------------
 cat >"$work/stub.py" <<'PY'
-import http.server, sys
+import http.server, socketserver, sys
 status, bodyfile, logfile = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -87,7 +87,13 @@ class H(http.server.BaseHTTPRequestHandler):
         data = open(bodyfile, "rb").read()
         self.send_response(status); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
     def log_message(self, *a): pass
-s = http.server.HTTPServer(("127.0.0.1", 0), H)
+class S(http.server.HTTPServer):
+    # HTTPServer's own bind looks up the address's name (socket.getfqdn), which takes seconds on a macOS CI runner: longer than
+    # daemon_case waits for the port. Nothing here reads the name.
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+s = S(("127.0.0.1", 0), H)
 print(s.server_address[1], flush=True)
 s.serve_forever()
 PY
