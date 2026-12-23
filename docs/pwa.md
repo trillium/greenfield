@@ -70,7 +70,7 @@ The routes are additive; per `docs/mac-contract.md` that is a MINOR change on th
 
 ```
 make pwa-serve          # http://localhost:47830 on this computer only (GREENFIELD_PWA_PORT in .env)
-make test-pwa           # unit tests with fakes: node --test pwa/test/ (Node 20 or newer)
+make test-pwa           # unit tests with fakes: node --test pwa/test/*.test.mjs (Node 20 or newer)
 make test-pwa-smoke     # the page in a real Chrome (chrome-devtools-axi), through the server, against the real Windows helper in dry-run
 ```
 

@@ -15,7 +15,7 @@ if [ -z "$version" ]; then
   echo "nothing to release: no feat, fix, perf or breaking commits since the last tag" >&2
   exit 1
 fi
-printf '%s' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "release: '$version' is not X.Y.Z" >&2; exit 2; }
+grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$version" || { echo "release: '$version' is not X.Y.Z" >&2; exit 2; }
 [ "$version" = "$suggested" ] || echo "note: releasing $version, the commits suggest ${suggested:-no release}"
 
 for f in mac/CHANGELOG.md CHANGELOG.md; do

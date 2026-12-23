@@ -24,7 +24,7 @@ for sha in $(git rev-list --no-merges "$range"); do
     [ -z "${BASH_REMATCH[3]}" ] || major=$((major + 1))
     case "$type" in feat) minor=$((minor + 1)) ;; fix|perf) patch=$((patch + 1)) ;; esac
   fi
-  if printf '%s\n' "$msg" | tail -n +2 | grep -qE '^BREAKING[ -]CHANGE: '; then major=$((major + 1)); fi
+  if grep -qE '^BREAKING[ -]CHANGE: ' < <(tail -n +2 <<<"$msg"); then major=$((major + 1)); fi
 done
 
 IFS=. read -r b_major b_minor b_patch <<EOT

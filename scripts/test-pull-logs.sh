@@ -79,7 +79,7 @@ check "lists its targets" bash -c "LOGS_CONF='$conf' '$PULL' --list | grep -qx p
 
 # --- the daemon: asks GET /logs with the limits, fails closed on every refusal ------------------------------------------------------
 cat >"$work/stub.py" <<'PY'
-import http.server, sys
+import http.server, socketserver, sys
 status, bodyfile, logfile = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -87,13 +87,22 @@ class H(http.server.BaseHTTPRequestHandler):
         data = open(bodyfile, "rb").read()
         self.send_response(status); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
     def log_message(self, *a): pass
-s = http.server.HTTPServer(("127.0.0.1", 0), H)
+class S(http.server.HTTPServer):
+    # HTTPServer's own bind looks up the address's name (socket.getfqdn), which takes seconds on a macOS CI runner: longer than
+    # daemon_case waits for the port. Nothing here reads the name.
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+s = S(("127.0.0.1", 0), H)
 print(s.server_address[1], flush=True)
 s.serve_forever()
 PY
 daemon_case() { # daemon_case STATUS BODYFILE -> sets $port, $requests
   [ -z "$server_pid" ] || { kill "$server_pid" 2>/dev/null; server_pid=""; }
   requests="$work/requests.txt"; : >"$requests"
+  # Emptied here, not by the redirect below: that one runs in the background and can come after the wait loop has already
+  # read the previous case's port.
+  : >"$work/port.txt"
   python3 "$work/stub.py" "$1" "$2" "$requests" >"$work/port.txt" &
   server_pid=$!
   for _ in $(seq 1 50); do [ -s "$work/port.txt" ] && break; sleep 0.1; done
@@ -158,8 +167,9 @@ check "LOGS_DEVICE overrides the lookup" bash -c ": >'$FAKE_LOG'; LOGS_DEVICE=EE
 cat >"$bin/ssh" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >"$FAKE_SSH"
-echo "2026-10-20 10:00:00.1 TRACE stdio: receiver: metrics ok"
-echo "2026-10-20 10:00:01.1 TRACE stdio: receiver: header X-Example-Key: $FAKE_SECRET"
+now="$(date '+%Y-%m-%d %H:%M:%S')"
+echo "$now.1 TRACE stdio: receiver: metrics ok"
+echo "$now.2 TRACE stdio: receiver: header X-Example-Key: $FAKE_SECRET"
 SH
 chmod +x "$bin/ssh"
 export FAKE_SSH="$work/ssh.txt" FAKE_SECRET="$canary"

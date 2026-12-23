@@ -1,6 +1,6 @@
 # Signing and credentials: where everything lives
 
-**Rule: no signing material or credential is ever committed.** `scripts/check-secrets.sh` blocks `.p8 .p12 .pfx .mobileprovision .provisionprofile .certSigningRequest .pem .key .keychain AuthKey_* .env*`, private-key blocks and JWT-shaped strings in the pre-commit hook and in `make secrets`. `make doctor` fails if your API key sits inside the work tree.
+**Rule: no signing material or credential is ever committed.** `scripts/check-secrets.sh` blocks `.p8 .p12 .pfx .mobileprovision .provisionprofile .certSigningRequest .pem .key .keychain AuthKey_* .env*`, private-key blocks and JWT-shaped strings in the pre-commit hook and in `make secrets`, including at the top of a large file and in a file with a non-ASCII name; `make secrets-test` proves both cases and runs in `make check`. `make doctor` fails if your API key sits inside the work tree.
 
 ## What lives where
 | Thing | Where | Secret? | In git? |

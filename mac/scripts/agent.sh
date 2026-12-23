@@ -80,8 +80,8 @@ PLISTEOF
     export GREENFIELD_INSERTER_HOME="$CONFIG_HOME"
     INSTALLED="$PREFIX/greenfield-inserter"
     RUNNER="$NEW"
-    if [ -x "$INSTALLED" ] && "$INSTALLED" help 2>&1 | grep -q "update --from"; then RUNNER="$INSTALLED"; fi
-    if [ "$RUNNER" = "$NEW" ] && ! "$NEW" version 2>/dev/null | grep -q "^greenfield-inserter "; then
+    if [ -x "$INSTALLED" ] && installed_help="$("$INSTALLED" help 2>&1)" && grep -q "update --from" <<<"$installed_help"; then RUNNER="$INSTALLED"; fi
+    if [ "$RUNNER" = "$NEW" ] && ! { new_version="$("$NEW" version 2>/dev/null)" && grep -q "^greenfield-inserter " <<<"$new_version"; }; then
         rm -f "$NEW"; echo "the new build does not run; nothing was changed" >&2; exit 1
     fi
     if "$RUNNER" update --from "$NEW" --install-to "$INSTALLED" --label "$LABEL" --port "$PORT" \

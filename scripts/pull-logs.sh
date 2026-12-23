@@ -129,9 +129,9 @@ pull_device() { # device|NAME FRAGMENT|CONTAINER PATH
   text="$(xcrun devicectl device copy from --device "$id" --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
           --source "$source" --destination "$raw" --timeout 30 2>&1)" || status=$?
   if [ "$status" -eq 0 ] && [ -f "$raw" ]; then finish "$name" "$raw"; return; fi
-  if printf '%s' "$text" | grep -qiE 'locked|passcode|device is not unlocked'; then
+  if grep -qiE 'locked|passcode|device is not unlocked' <<<"$text"; then
     fail_target "$name" "the phone is locked. Unlock it, keep it awake, and run this again."
-  elif printf '%s' "$text" | grep -qiE 'no such file|does not exist|failed to retrieve the file node|not found|NSPOSIXErrorDomain error 2'; then
+  elif grep -qiE 'no such file|does not exist|failed to retrieve the file node|not found|NSPOSIXErrorDomain error 2' <<<"$text"; then
     fail_target "$name" "no support log on the phone yet. Open the app once; if this build predates the log, install the newer build."
   else
     fail_target "$name" "devicectl failed: $(printf '%s' "$text" | redact | tail -3 | tr '\n' ' ')"

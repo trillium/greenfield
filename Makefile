@@ -2,7 +2,7 @@ SHELL := /bin/bash
 BASE ?=
 SCRIPT_FILES := $(wildcard scripts/*.sh) $(wildcard mac/scripts/*.sh) mac/install.sh $(wildcard tools/*/*.sh) $(wildcard pwa/test/*.sh) $(wildcard .githooks/*)
 
-.PHONY: help windows pwa-serve test-pwa test-pwa-smoke logs test-ui test-kit-version test-pull-logs hooks check-commits test-commit-tooling test-mac check-parity release-check doctor generate build device-compile test archive archive-unsigned version release test-version check lint shell secrets hooks stub-receiver stub-receiver-test spike-build spike-audio core clean
+.PHONY: help windows pwa-serve test-pwa test-pwa-smoke logs test-ui test-kit-version test-pull-logs hooks check-commits test-commit-tooling test-mac check-parity release-check doctor generate build device-compile test archive archive-unsigned version release test-version check check-ci lint shell secrets secrets-test hooks stub-receiver stub-receiver-test spike-build spike-audio core clean
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/'
 
@@ -33,7 +33,11 @@ archive: ## signed release archive (needs Apple signing; see docs/signing.md)
 archive-unsigned: ## unsigned archive: proves it compiles, cannot be uploaded
 	SIGNING=none scripts/archive.sh
 
-check: shell lint secrets test-version test-kit-version stub-receiver-test test test-ui test-mac windows test-pwa test-pull-logs check-commits test-commit-tooling $(if $(SIBLING),check-parity) ## the single green gate (phone, Mac, commit messages); must pass at every commit
+CHECK_PARTS := shell lint secrets secrets-test test-version test-kit-version stub-receiver-test test test-ui test-mac windows test-pwa test-pull-logs check-commits test-commit-tooling
+# The parts that need ParrotKit, the sound detector or the sound model beside the repo; CI has none of them.
+NEEDS_SIBLINGS := test-kit-version test test-ui test-mac
+check: $(CHECK_PARTS) $(if $(SIBLING),check-parity) ## the single green gate (phone, Mac, commit messages); must pass at every commit
+check-ci: $(filter-out $(NEEDS_SIBLINGS),$(CHECK_PARTS)) ## what CI runs: every part of make check except the ones that need the sibling checkouts
 shell: ## syntax + shellcheck
 	@for f in $(SCRIPT_FILES); do bash -n "$$f" || exit 1; done
 	shellcheck -x $(SCRIPT_FILES)
@@ -41,6 +45,8 @@ lint: ## swiftlint, warnings are errors
 	swiftlint lint --strict --quiet
 secrets: ## block signing material and credentials in tracked files
 	scripts/check-secrets.sh --tracked
+secrets-test: ## the secrets check blocks a credential at the top of a large file and in a file with a non-ASCII name
+	scripts/test-check-secrets.sh
 stub-receiver: ## run the stub Mac receiver (HOST=0.0.0.0 PORT=<port> KEY=secret LOG=file); see docs/mac-contract.md
 	python3 tools/stub-receiver/receiver.py --host $(or $(HOST),127.0.0.1) $(if $(PORT),--port $(PORT)) $(if $(KEY),--key $(KEY)) $(if $(LOG),--log $(LOG))
 stub-receiver-test: ## unit tests for the stub receiver
@@ -60,8 +66,10 @@ test-mac: ## unit tests of the Mac daemon
 	$(MAKE) -C mac test
 pwa-serve: ## serve the web app (pwa/) on this computer: on GREENFIELD_PWA_PORT, this computer only (docs/pwa.md has the phone recipe)
 	@. scripts/load-env.sh && node pwa/server.mjs
+# make names the files because node --test reads its arguments differently by version: Node 22 and 24 take a folder for a
+# module (0 tests run), Node 20 takes a quoted glob for a file name and runs every .mjs in a test/ folder, the fake helper too.
 test-pwa: ## unit tests of the web app and its server, with fakes (needs Node 20+; docs/pwa.md)
-	node --test pwa/test/
+	node --test $(wildcard pwa/test/*.test.mjs)
 test-pwa-smoke: ## the web app in a real Chrome against a real helper (needs chrome-devtools-axi and Go; docs/pwa.md)
 	pwa/test/smoke.sh
 windows: ## the Windows daemon: gofmt, go vet (native and windows/amd64, windows/arm64), tests with fakes, then both .exe files in build/windows (needs Go; docs/windows.md)
