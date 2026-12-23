@@ -66,8 +66,10 @@ test-mac: ## unit tests of the Mac daemon
 	$(MAKE) -C mac test
 pwa-serve: ## serve the web app (pwa/) on this computer: on GREENFIELD_PWA_PORT, this computer only (docs/pwa.md has the phone recipe)
 	@. scripts/load-env.sh && node pwa/server.mjs
+# make names the files because node --test reads its arguments differently by version: Node 22 and 24 take a folder for a
+# module (0 tests run), Node 20 takes a quoted glob for a file name and runs every .mjs in a test/ folder, the fake helper too.
 test-pwa: ## unit tests of the web app and its server, with fakes (needs Node 20+; docs/pwa.md)
-	node --test pwa/test/
+	node --test $(wildcard pwa/test/*.test.mjs)
 test-pwa-smoke: ## the web app in a real Chrome against a real helper (needs chrome-devtools-axi and Go; docs/pwa.md)
 	pwa/test/smoke.sh
 windows: ## the Windows daemon: gofmt, go vet (native and windows/amd64, windows/arm64), tests with fakes, then both .exe files in build/windows (needs Go; docs/windows.md)
