@@ -158,8 +158,9 @@ check "LOGS_DEVICE overrides the lookup" bash -c ": >'$FAKE_LOG'; LOGS_DEVICE=EE
 cat >"$bin/ssh" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >"$FAKE_SSH"
-echo "2026-10-20 10:00:00.1 TRACE stdio: receiver: metrics ok"
-echo "2026-10-20 10:00:01.1 TRACE stdio: receiver: header X-Example-Key: $FAKE_SECRET"
+now="$(date '+%Y-%m-%d %H:%M:%S')"
+echo "$now.1 TRACE stdio: receiver: metrics ok"
+echo "$now.2 TRACE stdio: receiver: header X-Example-Key: $FAKE_SECRET"
 SH
 chmod +x "$bin/ssh"
 export FAKE_SSH="$work/ssh.txt" FAKE_SECRET="$canary"
